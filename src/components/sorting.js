@@ -1,18 +1,17 @@
-import {sortCollection, sortMap} from "../lib/sort.js";
+import {sortCollection, sortMap} from '../lib/sort.js';
 
 export function initSorting(columns) {
-    return (data, state, action) => {
-        let field = null;
-        let order = null;
-
-        if (action && action.name === 'sort') {
-            // @todo: #3.1 — запомнить выбранный режим сортировки
-
-            // @todo: #3.2 — сбросить сортировки остальных колонок
-        } else {
-            // @todo: #3.3 — получить выбранный режим сортировки
+    return (data, _state, action) => {
+        if (columns.includes(action)) {
+            action.dataset.value = sortMap[action.dataset.value];
+            columns.forEach(column => {
+                if (column !== action) {
+                    column.dataset.value = 'none';
+                }
+            });
         }
 
-        return sortCollection(data, field, order);
-    }
+        const active = columns.find(column => column.dataset.value !== 'none');
+        return sortCollection(data, active?.dataset.field, active?.dataset.value);
+    };
 }

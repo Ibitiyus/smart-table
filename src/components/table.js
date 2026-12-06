@@ -1,25 +1,39 @@
-import {cloneTemplate} from "../lib/utils.js";
+import {cloneTemplate} from '../lib/utils.js';
 
-/**
- * Инициализирует таблицу и вызывает коллбэк при любых изменениях и нажатиях на кнопки
- *
- * @param {Object} settings
- * @param {(action: HTMLButtonElement | undefined) => void} onAction
- * @returns {{container: Node, elements: *, render: render}}
- */
 export function initTable(settings, onAction) {
     const {tableTemplate, rowTemplate, before, after} = settings;
     const root = cloneTemplate(tableTemplate);
 
-    // @todo: #1.2 —  вывести дополнительные шаблоны до и после таблицы
+    [...before].reverse().forEach(name => {
+        root[name] = cloneTemplate(name);
+        root.container.prepend(root[name].container);
+    });
 
-    // @todo: #1.3 —  обработать события и вызвать onAction()
+    after.forEach(name => {
+        root[name] = cloneTemplate(name);
+        root.container.append(root[name].container);
+    });
 
-    const render = (data) => {
-        // @todo: #1.1 — преобразовать данные в массив строк на основе шаблона rowTemplate
-        const nextRows = [];
-        root.elements.rows.replaceChildren(...nextRows);
-    }
+    root.container.addEventListener('change', () => onAction());
+    root.container.addEventListener('reset', () => setTimeout(onAction));
+    root.container.addEventListener('submit', event => {
+        event.preventDefault();
+        onAction(event.submitter);
+    });
+
+    const render = data => {
+        const rows = data.map(item => {
+            const row = cloneTemplate(rowTemplate);
+            Object.entries(item).forEach(([key, value]) => {
+                if (Object.hasOwn(row.elements, key)) {
+                    row.elements[key].textContent = value;
+                }
+            });
+            return row.container;
+        });
+
+        root.elements.rows.replaceChildren(...rows);
+    };
 
     return {...root, render};
 }

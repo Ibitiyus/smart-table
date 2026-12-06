@@ -1,14 +1,33 @@
-import {createComparison, defaultRules} from "../lib/compare.js";
+import {createComparison, defaultRules} from '../lib/compare.js';
 
-// @todo: #4.3 — настроить компаратор
+const compare = createComparison(defaultRules);
+
+function parseAmount(value) {
+    const trimmed = value?.trim();
+    if (!trimmed) return undefined;
+    const amount = Number(trimmed.replace(',', '.'));
+    return Number.isFinite(amount) ? amount : undefined;
+}
 
 export function initFiltering(elements, indexes) {
-    // @todo: #4.1 — заполнить выпадающие списки опциями
+    Object.entries(indexes).forEach(([elementName, index]) => {
+        elements[elementName].append(
+            ...Object.values(index).map(name => new Option(name, name))
+        );
+    });
 
     return (data, state, action) => {
-        // @todo: #4.2 — обработать очистку поля
+        if (action?.name === 'clear') {
+            const input = action.parentElement.querySelector('input');
+            if (input) {
+                input.value = '';
+                state[action.dataset.field] = '';
+            }
+        }
 
-        // @todo: #4.5 — отфильтровать данные используя компаратор
-        return data;
-    }
+        const {seller, totalFrom, totalTo, ...criteria} = state;
+        criteria.total = [parseAmount(totalFrom), parseAmount(totalTo)];
+
+        return data.filter(row => (!seller || row.seller === seller) && compare(row, criteria));
+    };
 }
