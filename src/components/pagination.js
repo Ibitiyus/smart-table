@@ -4,9 +4,10 @@ export function initPagination({pages, fromRow, toRow, totalRows}, createPage) {
     const pageTemplate = pages.firstElementChild.cloneNode(true);
     pages.replaceChildren();
 
-    return (data, state, action) => {
-        const {rowsPerPage} = state;
-        const pageCount = Math.ceil(data.length / rowsPerPage);
+    let pageCount = 1;
+
+    function applyPagination(query, state, action) {
+        const limit = state.rowsPerPage;
         let page = state.page;
 
         switch (action?.name) {
@@ -17,23 +18,28 @@ export function initPagination({pages, fromRow, toRow, totalRows}, createPage) {
                 page -= 1;
                 break;
             case 'next':
-                page += 1;
+                page = Math.min(page + 1, pageCount);
                 break;
             case 'last':
                 page = pageCount;
                 break;
         }
 
-        page = Math.max(1, Math.min(page, pageCount));
-        pages.replaceChildren(...getPages(page, pageCount, 5).map(pageNumber =>
+        return {...query, limit, page: Math.max(1, page)};
+    }
+
+    function updatePagination(total, {page, limit}) {
+        pageCount = Math.ceil(total / limit);
+
+        const visiblePages = getPages(page, pageCount, 5);
+        pages.replaceChildren(...visiblePages.map(pageNumber =>
             createPage(pageTemplate.cloneNode(true), pageNumber, pageNumber === page)
         ));
 
-        const skip = (page - 1) * rowsPerPage;
-        fromRow.textContent = data.length ? skip + 1 : 0;
-        toRow.textContent = Math.min(skip + rowsPerPage, data.length);
-        totalRows.textContent = data.length;
+        fromRow.textContent = total > 0 ? (page - 1) * limit + 1 : 0;
+        toRow.textContent = Math.min(page * limit, total);
+        totalRows.textContent = total;
+    }
 
-        return data.slice(skip, skip + rowsPerPage);
-    };
+    return {applyPagination, updatePagination};
 }

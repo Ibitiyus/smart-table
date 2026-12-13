@@ -1,9 +1,10 @@
-import {sortCollection, sortMap} from '../lib/sort.js';
+import {sortMap} from '../lib/sort.js';
 
 export function initSorting(columns) {
-    return (data, _state, action) => {
+    return (query, _state, action) => {
         if (columns.includes(action)) {
             action.dataset.value = sortMap[action.dataset.value];
+
             columns.forEach(column => {
                 if (column !== action) {
                     column.dataset.value = 'none';
@@ -12,6 +13,12 @@ export function initSorting(columns) {
         }
 
         const active = columns.find(column => column.dataset.value !== 'none');
-        return sortCollection(data, active?.dataset.field, active?.dataset.value);
+
+        if (!active) {
+            return query;
+        }
+
+        const {field, value} = active.dataset;
+        return {...query, sort: `${field}:${value}`};
     };
 }
